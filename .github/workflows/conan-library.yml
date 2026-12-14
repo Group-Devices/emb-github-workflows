@@ -74,6 +74,11 @@ on:
         type: string
         default: ''
 
+concurrency:
+  # For collector repositories, use the branch reference as the concurrency group; otherwise, use the commit SHA
+  group: conan-library-${{ startsWith(github.event.repository.name, 'collect-') && github.ref || github.sha }}
+  cancel-in-progress: false
+  queue: single
 
 env:
   ALL_SECRETS: ${{ toJson(secrets) }}
