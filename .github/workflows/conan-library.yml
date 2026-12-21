@@ -306,7 +306,8 @@ jobs:
                 > "graph-${PROFILE}.json"
 
               if jq -e --arg pkg "$PKG_NAME" '
-                  [.graph.nodes // {} | to_entries[] | .value.ref // ""] | any(startswith($pkg + "/"))
+                  [.graph.nodes // {} | to_entries[] | (.value.ref // "" | ascii_downcase)]
+                  | any(startswith(($pkg | ascii_downcase) + "/"))
                 ' "graph-${PROFILE}.json" >/dev/null; then
                 SHOULD_BUILD=true
                 RELEVANT_PROFILES+=("\"$PROFILE\"")
@@ -319,14 +320,14 @@ jobs:
               jq -r --arg pkg "$PKG_NAME" '
                 .host.replace_requires // {}
                 | to_entries[]
-                | select((.key | split("/")[0]) == $pkg)
+                | select((.key | split("/")[0] | ascii_downcase) == ($pkg | ascii_downcase))
                 | .value
               ' "profile-${PROFILE}.json" | head -n1
             )
 
             if [ -n "$replacement" ] && [ "$replacement" != "null" ]; then
               replacement_name=${replacement%%/*}
-              if [ "$replacement_name" != "$PKG_NAME" ]; then
+              if [ "${replacement_name,,}" != "${PKG_NAME,,}" ]; then
                 echo "Skipping profile ${PROFILE}: ${PKG_NAME} is replaced by ${replacement_name}"
                 continue
               fi
